@@ -1,0 +1,16 @@
+{
+  "name": "lambda-evs-download-api",
+  "version": "0.1.0",
+  "main": "lambda.js",
+  "scripts": {
+    "build-prod": "rm -rf node_modules && npm install --only='prod'",
+    "zip-prod": "mkdir -p out && rm -rf out/lambda-evs-download-api.zip && zip -r -q out/lambda-evs-download-api.zip node_modules src/*"
+  },
+  "dependencies": {
+    "@aws-sdk/client-s3": "^3.940.0"
+  },
+  "devDependencies": {
+    "aws-sdk": "latest",
+    "aws-xray-sdk-core": "^3.3.3"
+  }
+}

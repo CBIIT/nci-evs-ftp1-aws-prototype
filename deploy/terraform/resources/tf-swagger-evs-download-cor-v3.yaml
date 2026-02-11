@@ -1,0 +1,126 @@
+openapi: 3.0.0
+info:
+  description: Enterprise Data & Integration Services Web Services - **EVS DOWNLOAD CORs Service**
+  version: "0.0.1"
+  title: EVS DOWNLOAD CORs API
+  # put the contact info for your development or API team
+  contact:
+    email: NCICBIITBizAppsSupportLowTier@mail.nih.gov
+  license:
+    name: Apache 2.0
+    url: 'http://www.apache.org/licenses/LICENSE-2.0.html'
+x-amazon-apigateway-request-validators:
+  all:
+    validateRequestBody: true
+    validateRequestParameters: true
+  params:
+    validateRequestBody: true
+    validateRequestParameters: true
+  body:
+    validateRequestBody: true
+    validateRequestParameters: false
+
+# tags are used for organizing operations
+tags:
+  - name: clients
+    description: Operations available to clients - service to service
+
+paths:
+  /evsdownloadcorapi/v1/folder:
+    get:
+      tags:
+        - clients
+      summary: Get content of the S3 bucket folder
+      operationId: getFolderContentWithCORs
+      description: |
+        Get content of the S3 bucket folder
+      x-amazon-apigateway-request-validator: params
+      parameters:
+        - name: folder
+          in: query
+          description: Folder path to get content (prefix for S3 bucket)
+          required: false
+          schema:
+            type: string
+            example: 'folderName/'
+      responses:
+        '200':
+          description: |
+            JSON formatted records of the Folder Content
+          $ref: '#/components/responses/GetFolderResponse'
+        '400':
+          description: bad input parameter
+      x-amazon-apigateway-integration:
+        uri: ${lambda_invoke_arn}
+        httpMethod: POST
+        timeoutInMillis: 29000
+        type: "aws_proxy"
+        cacheKeyParameters:
+          - method.request.querystring.folder
+      x-amazon-apigateway-cors:
+        allowOrigins:
+          - '*' # Or specify your allowed origins, e.g., "https://yourdomain.com"
+        allowHeaders:
+          - 'Content-Type'
+          - 'X-Amz-Date'
+          - 'Authorization'
+          - 'X-Api-Key'
+          - 'X-Amz-Security-Token'
+        allowMethods:
+          - 'GET'
+          - 'POST'
+          - 'OPTIONS' # Crucial for CORS preflight requests
+
+    options: # Explicitly define the OPTIONS method for preflight requests
+      summary: CORS preflight
+      description:  |
+        Enables CORS by allowing pre-flight OPTIONS requests.
+      responses:
+        '200':
+          description: Default response for CORS method
+          headers:
+            Access-Control-Allow-Origin:
+              schema:
+                type: string
+            Access-Control-Allow-Methods:
+              schema:
+                type: string
+            Access-Control-Allow-Headers:
+              schema:
+                type: string
+          content: {}
+      x-amazon-apigateway-integration:
+        type: mock
+        requestTemplates:
+          application/json: |
+            {
+              "statusCode": 200
+            }
+        responses:
+          default:
+            statusCode: "200"
+            responseParameters:
+              method.response.header.Access-Control-Allow-Headers: "'Content-Type,X-Amz-Date,Authorization,X-Api-Key,X-Amz-Security-Token'"
+              method.response.header.Access-Control-Allow-Methods: "'OPTIONS,GET,PUT,POST,DELETE,PATCH,HEAD'"
+              method.response.header.Access-Control-Allow-Origin: "'*'" # Or your specific origin
+components:
+  responses:
+    GetFolderResponse:
+      description: Response with a Folder Content
+      content:
+        application/json:
+          schema:
+            type: object
+            xml:
+              wrapped: true
+              name: folderContent
+            properties:
+              IsTruncated:
+                type: boolean
+                description: true if all objects are included in response
+              Contents:
+                type: array
+                items: {}
+              CommonPrefixes:
+                type: array
+                items: {}
